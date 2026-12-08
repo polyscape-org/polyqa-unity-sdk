@@ -26,7 +26,7 @@ namespace PolyQA.Unity.Sdk
         private float _fps;
         private bool _focused = true;
         private int _frame = -1;
-        private readonly Dictionary<int, int> _sceneOrder = new Dictionary<int, int>();
+        private readonly Dictionary<Scene, int> _sceneOrder = new Dictionary<Scene, int>();
 
         public void BindMainThread()
         {
@@ -185,7 +185,7 @@ namespace PolyQA.Unity.Sdk
             var depth = 0;
             for (var t = gameObject.transform; t != null; t = t.parent) depth++;
             var key = new int[depth + 1];
-            key[0] = _sceneOrder.TryGetValue(gameObject.scene.handle, out var order) ? order : int.MaxValue - 2;
+            key[0] = _sceneOrder.TryGetValue(gameObject.scene, out var order) ? order : int.MaxValue - 2;
             var index = depth;
             for (var t = gameObject.transform; t != null; t = t.parent) key[index--] = t.GetSiblingIndex();
             return key;
@@ -196,7 +196,7 @@ namespace PolyQA.Unity.Sdk
             if (_frame == Time.frameCount) return;
             _frame = Time.frameCount;
             _sceneOrder.Clear();
-            for (var i = 0; i < SceneManager.sceneCount; i++) _sceneOrder[SceneManager.GetSceneAt(i).handle] = i;
+            for (var i = 0; i < SceneManager.sceneCount; i++) _sceneOrder[SceneManager.GetSceneAt(i)] = i;
         }
 
         public string HierarchyName(object owner)
