@@ -15,7 +15,7 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [
-        "UNITY_EDITOR || DEVELOPMENT_BUILD || POLYQA_SDK"
+        "!POLYQA_DISABLE"
     ],
     "versionDefines": [],
     "noEngineReferences": false

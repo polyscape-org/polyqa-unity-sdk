@@ -12,23 +12,24 @@
 "com.polyscape.polyqa": "https://github.com/polyscape-org/polyqa-unity-sdk.git#v1.26.1113.0"
 ```
 
-- **Development Build** でビルドしてください。SDK は Editor・Development Build・定義シンボル `POLYQA_SDK` のときだけ含まれ、リリースビルドには入りません。
-  **配信するビルドで `POLYQA_SDK` を定義しないでください。**
-- シーンへの配置・コードの追加は不要です（起動時に自動で待ち受けます）。起動引数 `-polyqa-sdk-disable` で無効にできます。
+- SDK は Development Build かどうかに関係なくビルドに含まれます。**配信するビルドでは定義シンボル `POLYQA_DISABLE` を定義してください**（SDK 本体が含まれず、下記の API の呼び出しも消えます）。
+- シーンへの配置・コードの追加は不要です。SDK は PolyQA の Driver がアプリを起動したとき（接続情報を起動時に渡したとき）だけ待ち受け、手動で起動したアプリでは何もしません。
 - Android の Internet Access（`Player Settings > Internet Access: Require`）は導入時に自動で設定されます。SDK は端末内の 127.0.0.1 でだけ待ち受け、PC の Driver とは USB 経由で通信します。
 - 同梱 DLL（MemoryPack.Core / System.Collections.Immutable / System.Runtime.CompilerServices.Unsafe）を NuGetForUnity などで既に入れている場合は、重複する方を削除してください。
 
 ## 任意の API
 
+`#if` で囲まずに呼べます（`POLYQA_DISABLE` のときは呼び出しごと消えます）。
+
 ```csharp
-#if POLYQA_SDK || DEVELOPMENT_BUILD || UNITY_EDITOR
-PolyQA.Unity.Sdk.PolyQASdk.SetBusy("download", true);  // 処理中（Driver はこの間を操作可能とみなさない）
-PolyQA.Unity.Sdk.PolyQASdk.Report("boss start");       // 記録に印を残す
-#endif
+using PolyQA.Unity;
+
+PolyQAStatus.SetBusy("download", true);  // 処理中（Driver はこの間を操作可能とみなさない）
+PolyQAStatus.Report("boss start");       // 記録に印を残す
 ```
 
 画面に出ないゲームの値は、通常は PolyQA の Web の「Unity設定」で読み方を設定します（アプリの変更は不要）。
-型・メンバーで特定しにくい値だけ、アプリ側から公開できます（リリースビルドでは何もしません）。
+型・メンバーで特定しにくい値だけ、アプリ側から公開できます（`POLYQA_DISABLE` のときは何もしません）。
 
 ```csharp
 using PolyQA.Unity;

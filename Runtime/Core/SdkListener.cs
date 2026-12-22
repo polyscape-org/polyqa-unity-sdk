@@ -43,22 +43,23 @@ namespace PolyQA.Unity.Sdk.Core
         /// <summary>認証済みの接続があるか。</summary>
         public bool HasDriver { get { lock (_gate) return _owner != null; } }
 
-        /// <summary>preferredPort が使用中なら空きポートで待ち受ける。待ち受けたポートを返す。</summary>
-        public int Start(int preferredPort)
+        /// <summary>port（0 なら空きポート）で待ち受け、待ち受けたポートを返す。使用中なら例外（Driver は渡したポートにしか接続しない）。</summary>
+        public int Start(int port)
         {
             var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            // Windows では他プロセスに同じポートを奪われないようにする（Android / iOS の Mono・IL2CPP では未対応で例外になる）。
-            try { socket.ExclusiveAddressUse = true; }
-            catch (Exception e) when (e is SocketException || e is NotSupportedException || e is PlatformNotSupportedException) { }
-            try { socket.Bind(new IPEndPoint(IPAddress.Loopback, preferredPort)); }
-            catch (SocketException)
+            try
             {
-                // 使用中なら新しいソケットで空きポートを使う（失敗した Bind の後のソケットは再利用しない）。
-                socket.Dispose();
-                socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-                socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+                // Windows では他プロセスに同じポートを奪われないようにする（Android / iOS の Mono・IL2CPP では未対応で例外になる）。
+                try { socket.ExclusiveAddressUse = true; }
+                catch (Exception e) when (e is SocketException || e is NotSupportedException || e is PlatformNotSupportedException) { }
+                socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
+                socket.Listen(8);
             }
-            socket.Listen(8);
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
             _listener = socket;
             Port = ((IPEndPoint)socket.LocalEndPoint!).Port;
             _ = Task.Run(AcceptLoopAsync);

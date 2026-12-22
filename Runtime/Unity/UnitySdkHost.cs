@@ -20,7 +20,6 @@ namespace PolyQA.Unity.Sdk
     internal sealed class UnitySdkHost : ISdkHost
     {
         private readonly ConcurrentQueue<Action> _queue = new ConcurrentQueue<Action>();
-        private readonly HashSet<string> _busy = new HashSet<string>(StringComparer.Ordinal);
         private int _sceneGeneration;
         private int _mainThread;
         private float _fps;
@@ -60,15 +59,6 @@ namespace PolyQA.Unity.Sdk
 
         public void SceneChanged() => _sceneGeneration++;
         public void SetFocused(bool focused) => _focused = focused;
-
-        public void SetBusy(string name, bool busy)
-        {
-            lock (_busy)
-            {
-                if (busy) _busy.Add(name);
-                else _busy.Remove(name);
-            }
-        }
 
         private HelloReply? _described;
 
@@ -123,12 +113,7 @@ namespace PolyQA.Unity.Sdk
         {
             var scenes = new string[SceneManager.sceneCount];
             for (var i = 0; i < scenes.Length; i++) scenes[i] = SceneManager.GetSceneAt(i).name;
-            string[] busy;
-            lock (_busy)
-            {
-                busy = new string[_busy.Count];
-                _busy.CopyTo(busy);
-            }
+            var busy = PolyQAStatus.BusyNames();
             var loading = false;
             for (var i = 0; i < SceneManager.sceneCount; i++)
                 if (!SceneManager.GetSceneAt(i).isLoaded) loading = true;

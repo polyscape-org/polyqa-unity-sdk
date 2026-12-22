@@ -1,5 +1,5 @@
-// ゲームのコードから参照する公開 API。リリースビルドにも含まれる（参照するコードがビルドできるように）が、
-// Watch / Unwatch の呼び出しは [Conditional] でリリースビルドの呼び出し側から消える。属性は付けたままでも何もしない。
+// ゲームのコードから参照する公開 API。常にビルドに含まれる（参照するコードが #if なしでビルドできるように）。
+// 定義シンボル POLYQA_DISABLE のときは SDK 本体が含まれず、Watch / Unwatch の呼び出しは [Conditional] で呼び出し側から消える。属性は付けたままでも何もしない。
 // 基本はゲームのコードを変えずに、タイトルの設定（型名とメンバー名）で値を読む。これは型名で特定しにくい値のための最終手段。
 #nullable enable
 using System;
@@ -41,8 +41,10 @@ namespace PolyQA.Unity
         private static readonly Dictionary<string, Entry> Entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
         private static int _revision;
 
-        /// <summary>値を公開する。同じキーで呼ぶと置き換える。リリースビルドでは呼び出しごと消える。</summary>
-        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD"), Conditional("POLYQA_SDK")]
+        /// <summary>値を公開する。同じキーで呼ぶと置き換える。POLYQA_DISABLE のときは呼び出しごと消える。</summary>
+#if POLYQA_DISABLE
+        [Conditional(PolyQAStatus.NeverDefined)]
+#endif
         public static void Watch(string key, Func<object?> getter, string? description = null)
         {
             if (string.IsNullOrEmpty(key) || getter is null) return;
@@ -53,8 +55,10 @@ namespace PolyQA.Unity
             }
         }
 
-        /// <summary>公開をやめる（シーンの破棄時など）。リリースビルドでは呼び出しごと消える。</summary>
-        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD"), Conditional("POLYQA_SDK")]
+        /// <summary>公開をやめる（シーンの破棄時など）。POLYQA_DISABLE のときは呼び出しごと消える。</summary>
+#if POLYQA_DISABLE
+        [Conditional(PolyQAStatus.NeverDefined)]
+#endif
         public static void Unwatch(string key)
         {
             if (string.IsNullOrEmpty(key)) return;

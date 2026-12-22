@@ -1,7 +1,5 @@
 #nullable enable
-using System;
 using System.IO;
-using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.UnityLinker;
@@ -11,7 +9,7 @@ namespace PolyQA.Unity.Sdk.Editor
     /// <summary>
     /// IL2CPP のコード削除で、SDK・RPC の生成コードと、Driver がリフレクションで読む UI の型を消さないようにする。
     /// パッケージ内の link.xml はビルドに使われないため、ビルド時に生成して渡す。
-    /// SDK を含まないビルド（リリース）では何もしない。
+    /// SDK を含まないビルド（定義シンボル POLYQA_DISABLE）では何もしない。
     /// </summary>
     internal sealed class PolyQALinkXml : IUnityLinkerProcessor
     {
@@ -19,10 +17,7 @@ namespace PolyQA.Unity.Sdk.Editor
 
         public string GenerateAdditionalLinkXmlFile(BuildReport report, UnityLinkerBuildPipelineData data)
         {
-            var development = (report.summary.options & BuildOptions.Development) != 0;
-            var defined = UnityEditor.PlayerSettings.GetScriptingDefineSymbols(
-                NamedBuildTarget.FromBuildTargetGroup(report.summary.platformGroup)).Split(';');
-            if (!development && Array.IndexOf(defined, "POLYQA_SDK") < 0) return "";
+            if (!PolyQABuild.IncludesSdk(report)) return "";
             var directory = Path.GetFullPath(Path.Combine("Library", "PolyQA"));
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, "polyqa-sdk-link.xml");

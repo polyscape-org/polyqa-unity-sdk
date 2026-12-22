@@ -19,11 +19,13 @@ namespace PolyQA.Unity.Sdk.Editor
 
         static PolyQAAndroidSettings()
         {
+#if !POLYQA_DISABLE
             // ドメインのリロードごとに書き換えない（Editor のセッションで 1 回）。
             if (SessionState.GetBool(CheckedKey, false)) return;
             SessionState.SetBool(CheckedKey, true);
             // アセットの読み込み中に設定を保存しないよう、Editor の準備ができてから行う。
             EditorApplication.delayCall += () => Ensure("パッケージの導入時");
+#endif
         }
 
         public int callbackOrder => 0;
@@ -31,16 +33,8 @@ namespace PolyQA.Unity.Sdk.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
-            if (!IncludesSdk(report)) return;
+            if (!PolyQABuild.IncludesSdk(report)) return;
             Ensure("ビルド時");
-        }
-
-        static bool IncludesSdk(BuildReport report)
-        {
-            if ((report.summary.options & BuildOptions.Development) != 0) return true;
-            var defined = PlayerSettings.GetScriptingDefineSymbols(
-                NamedBuildTarget.FromBuildTargetGroup(report.summary.platformGroup)).Split(';');
-            return Array.IndexOf(defined, "POLYQA_SDK") >= 0;
         }
 
         static void Ensure(string when)
@@ -49,6 +43,17 @@ namespace PolyQA.Unity.Sdk.Editor
             PlayerSettings.Android.forceInternetPermission = true;
             AssetDatabase.SaveAssets();
             Debug.Log($"[PolyQA] {when}に Android の Internet Access を Require にしました（SDK が端末内の 127.0.0.1 で待ち受けるため）。");
+        }
+    }
+
+    internal static class PolyQABuild
+    {
+        /// <summary>このビルドに SDK が含まれるか（ビルド先の定義シンボルに POLYQA_DISABLE が無い）。Development Build かどうかは問わない。</summary>
+        public static bool IncludesSdk(BuildReport report)
+        {
+            var defined = PlayerSettings.GetScriptingDefineSymbols(
+                NamedBuildTarget.FromBuildTargetGroup(report.summary.platformGroup)).Split(';');
+            return Array.IndexOf(defined, "POLYQA_DISABLE") < 0;
         }
     }
 }
